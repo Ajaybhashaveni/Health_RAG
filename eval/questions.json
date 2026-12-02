@@ -1,0 +1,202 @@
+[
+  {
+    "id": "Q01",
+    "question": "Among payment requests denied by Medicare Advantage Organizations in the OIG review, what percentage met Medicare coverage rules and MAO billing rules, and what caused most of them?",
+    "answerable": true,
+    "expected_source": "oig-ma-prior-auth-denials-2022.pdf",
+    "expected_page": 3,
+    "reference_fact": "18 percent met Medicare coverage rules and MAO billing rules; caused mostly by human error during manual reviews and system processing errors."
+  },
+  {
+    "id": "Q02",
+    "question": "What percentage of Medicare Advantage prior authorization denials reviewed by OIG were for service requests that met Medicare coverage rules?",
+    "answerable": true,
+    "expected_source": "oig-ma-prior-auth-denials-2022.pdf",
+    "expected_page": 4,
+    "reference_fact": "13 percent of prior authorization denials were for service requests that met Medicare coverage rules."
+  },
+  {
+    "id": "Q03",
+    "question": "Which three prominent service types appeared among Medicare Advantage denials that met Medicare coverage rules?",
+    "answerable": true,
+    "expected_source": "oig-ma-prior-auth-denials-2022.pdf",
+    "expected_page": 4,
+    "reference_fact": "Imaging services, stays in post-acute facilities, and injections."
+  },
+  {
+    "id": "Q04",
+    "question": "What responsibility does CMS require a Medicare Advantage Organization medical director to hold for coverage determinations involving medical necessity?",
+    "answerable": true,
+    "expected_source": "oig-ma-prior-auth-denials-2022.pdf",
+    "expected_page": 8,
+    "reference_fact": "CMS requires MAOs to have a medical director responsible for ensuring the clinical accuracy of all coverage determinations involving an assessment of medical necessity."
+  },
+  {
+    "id": "Q05",
+    "question": "How many total denial cases did OIG select in its stratified random sample for the Medicare Advantage denial study, and how were they split?",
+    "answerable": true,
+    "expected_source": "oig-ma-prior-auth-denials-2022.pdf",
+    "expected_page": 10,
+    "reference_fact": "500 denial cases consisting of 250 prior authorization denials and 250 payment denials."
+  },
+  {
+    "id": "Q06",
+    "question": "Which section of the Social Security Act prohibits Medicare payment for an E/M claim missing necessary information, and which documentation guideline versions must physicians use?",
+    "answerable": true,
+    "expected_source": "oig-em-coding-improper-payments-2014.pdf",
+    "expected_page": 6,
+    "reference_fact": "Section 1833(e) of the Act; 1995 or 1997 Documentation Guidelines for Evaluation and Management Services."
+  },
+  {
+    "id": "Q07",
+    "question": "What percentage of E/M consultations did OIG report in 2006 failed to meet Medicare coverage requirements, and when did CMS discontinue paying E/M consultation codes?",
+    "answerable": true,
+    "expected_source": "oig-em-coding-improper-payments-2014.pdf",
+    "expected_page": 9,
+    "reference_fact": "75 percent did not meet Medicare coverage requirements ($1.1 billion in improper payments); CMS discontinued consultation codes as of 2010."
+  },
+  {
+    "id": "Q08",
+    "question": "In how many of the 15 E/M visit types did physicians increase billing of higher-level codes from 2001 to 2010, and which visit type represented the largest amount of Medicare E/M payments in 2010?",
+    "answerable": true,
+    "expected_source": "oig-em-coding-improper-payments-2014.pdf",
+    "expected_page": 11,
+    "reference_fact": "All 15 visit types; established patient office visits represented the largest amount of Medicare E/M payments in 2010."
+  },
+  {
+    "id": "Q09",
+    "question": "According to CMS's 2011 CERT report, how much more likely were E/M services to be paid in error than other Part B services, and what caused most of those improper payments?",
+    "answerable": true,
+    "expected_source": "oig-em-coding-trends-2014.pdf",
+    "expected_page": 5,
+    "reference_fact": "50 percent more likely to be paid in error than other Part B services; mostly due to incorrect coding and insufficient documentation."
+  },
+  {
+    "id": "Q10",
+    "question": "In OIG's 2010 E/M medical record review, what three reasons caused reviewers to classify a sampled claim as insufficiently documented?",
+    "answerable": true,
+    "expected_source": "oig-em-coding-trends-2014.pdf",
+    "expected_page": 11,
+    "reference_fact": "(1) Missing pertinent info such as patient name/status/diagnosis/extent of services, (2) did not support medical necessity, and/or (3) was illegible."
+  },
+  {
+    "id": "Q11",
+    "question": "Why were E/M claims whose only documentation issue was a missing or illegible physician signature not counted as errors in OIG's 2010 E/M review?",
+    "answerable": true,
+    "expected_source": "oig-em-coding-trends-2014.pdf",
+    "expected_page": 11,
+    "reference_fact": "CMS allows physicians to submit a signature attestation when missing/illegible, and OIG did not request attestations."
+  },
+  {
+    "id": "Q12",
+    "question": "Under Medicare Part B rules, what condition must be met for a provider to receive payment for both an E&M service and a psychotherapy service furnished to the same enrollee on the same day?",
+    "answerable": true,
+    "expected_source": "oig-psychotherapy-telehealth-a092103021.pdf",
+    "expected_page": 11,
+    "reference_fact": "The E&M and psychotherapy services must be significant and separately identifiable."
+  },
+  {
+    "id": "Q13",
+    "question": "Which two Medicare Administrative Contractors had Local Coverage Determinations requiring a written treatment plan with anticipated psychotherapy goals?",
+    "answerable": true,
+    "expected_source": "oig-psychotherapy-telehealth-a092103021.pdf",
+    "expected_page": 12,
+    "reference_fact": "CGS and NGS had LCDs requiring a written treatment plan that included anticipated goals."
+  },
+  {
+    "id": "Q14",
+    "question": "In OIG's audit of 100 distant-site Medicare telehealth claims without matching originating-site claims, how many claims failed requirements and what was the most common reason?",
+    "answerable": true,
+    "expected_source": "oig-telehealth-audit-a051600058.pdf",
+    "expected_page": 4,
+    "reference_fact": "31 claims did not meet requirements; 24 claims were unallowable because beneficiaries received services at nonrural originating sites."
+  },
+  {
+    "id": "Q15",
+    "question": "Which HCPCS code may eligible Medicare telehealth originating sites bill for the originating-site facility fee, and roughly how much was that fee during OIG's 2014-2015 audit period?",
+    "answerable": true,
+    "expected_source": "oig-telehealth-audit-a051600058.pdf",
+    "expected_page": 9,
+    "reference_fact": "HCPCS code Q3014, approximately $25 during the audit period."
+  },
+  {
+    "id": "Q16",
+    "question": "Before 2018, which two HCPCS code modifiers did practitioners add when submitting distant-site Medicare telehealth claims?",
+    "answerable": true,
+    "expected_source": "oig-telehealth-audit-a051600058.pdf",
+    "expected_page": 9,
+    "reference_fact": "GT or GQ code modifier."
+  },
+  {
+    "id": "Q17",
+    "question": "How many providers did OIG identify as billing for telehealth services in a high-risk manner during the first year of the pandemic out of approximately how many total telehealth providers?",
+    "answerable": true,
+    "expected_source": "oig-telehealth-program-integrity-2022.pdf",
+    "expected_page": 5,
+    "reference_fact": "1,714 providers out of approximately 742,000 providers who billed for a telehealth service."
+  },
+  {
+    "id": "Q18",
+    "question": "What is 'incident to' billing in Medicare, and why does OIG note it creates oversight challenges for telehealth program integrity?",
+    "answerable": true,
+    "expected_source": "oig-telehealth-program-integrity-2022.pdf",
+    "expected_page": 6,
+    "reference_fact": "Allows services provided by directly supervised clinical staff to be billed under the supervising practitioner's ID, obscuring who delivered the telehealth service."
+  },
+  {
+    "id": "Q19",
+    "question": "During the first year of the pandemic, what percentage of Medicare behavioral health services were delivered via telehealth compared to office visits?",
+    "answerable": true,
+    "expected_source": "oig-telehealth-utilization-2022.pdf",
+    "expected_page": 2,
+    "reference_fact": "43 percent of behavioral health services compared to 13 percent of office visits."
+  },
+  {
+    "id": "Q20",
+    "question": "How many telehealth nursing home visits and telehealth preventive services did Medicare beneficiaries use during the first year of the pandemic, and what preventive services are listed?",
+    "answerable": true,
+    "expected_source": "oig-telehealth-utilization-2022.pdf",
+    "expected_page": 9,
+    "reference_fact": "3.3 million nursing home visits and 2.4 million preventive services (annual wellness visits, diabetes management training, medical nutrition therapy, tobacco use counseling)."
+  },
+  {
+    "id": "Q21",
+    "question": "What is the exact 2026 Texas Medicaid fee-for-service reimbursement rate in dollars for adult routine dental prophylaxis (CDT D1110)?",
+    "answerable": false,
+    "expected_source": null,
+    "expected_page": null,
+    "reference_fact": "Not covered in the Medicare OIG policy corpus."
+  },
+  {
+    "id": "Q22",
+    "question": "Under California commercial health insurance law, how many hours does BlueCross BlueShield have to decide an urgent commercial prior authorization request?",
+    "answerable": false,
+    "expected_source": null,
+    "expected_page": null,
+    "reference_fact": "Not covered in the Medicare OIG policy corpus."
+  },
+  {
+    "id": "Q23",
+    "question": "What is the TRICARE Overseas Program retail pharmacy copayment for brand-name formulary drugs dispensed in Germany?",
+    "answerable": false,
+    "expected_source": null,
+    "expected_page": null,
+    "reference_fact": "Not covered in the Medicare OIG policy corpus."
+  },
+  {
+    "id": "Q24",
+    "question": "What are the four HIPAA civil monetary penalty dollar tiers per violation applicable to business associates in 2026?",
+    "answerable": false,
+    "expected_source": null,
+    "expected_page": null,
+    "reference_fact": "Not covered in the Medicare OIG policy corpus."
+  },
+  {
+    "id": "Q25",
+    "question": "What is the Medicare Part B standard monthly premium and annual deductible amount announced by CMS for calendar year 2026?",
+    "answerable": false,
+    "expected_source": null,
+    "expected_page": null,
+    "reference_fact": "Not covered in the Medicare OIG policy corpus."
+  }
+]
