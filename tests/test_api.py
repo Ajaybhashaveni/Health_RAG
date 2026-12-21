@@ -111,3 +111,25 @@ def test_ask_endpoint_missing_api_key_returns_503() -> None:
 
     assert response.status_code == 503
     assert "ANTHROPIC_API_KEY" in response.json()["detail"]
+
+
+def test_demo_ui_and_retrieve_endpoint() -> None:
+    """GET / serves the demo UI and POST /retrieve returns ranked chunks without calling Claude."""
+    app.dependency_overrides[get_store] = lambda: _make_fake_store()
+    try:
+        client = TestClient(app)
+        ui_resp = client.get("/")
+        ret_resp = client.post(
+            "/retrieve",
+            json={"question": "What happened to appealed prior authorization denials?", "top_k": 5},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert ui_resp.status_code == 200
+    assert "healthcare-policy-rag" in ui_resp.text
+    assert ret_resp.status_code == 200
+    data = ret_resp.json()
+    assert len(data["chunks"]) == 1
+    assert data["chunks"][0]["source"] == "oig.pdf"
+    assert data["chunks"][0]["page"] == 8

@@ -26,7 +26,7 @@ flowchart LR
 - [`ingest.py`](ingest.py) — Loads `.pdf`, `.txt`, and `.md` files from `data/raw/`, normalizes text, and splits pages into ~500-token chunks with 50-token overlap while preserving `source` filename and 1-indexed `page` metadata.
 - [`store.py`](store.py) — Wraps `sentence-transformers` (`all-MiniLM-L6-v2`) and a local persistent ChromaDB collection (`data/chroma/`) with content-hash-based idempotent upserts and stale-chunk pruning.
 - [`rag.py`](rag.py) — Queries top-5 chunks, builds a strict grounding prompt requiring `[file, page]` citations and `"I don't know based on the provided documents"` when context is insufficient, and calls the Claude Messages API (`ANTHROPIC_API_KEY`).
-- [`api.py`](api.py) — FastAPI service exposing `GET /health` and `POST /ask` (`{answer, sources}`) with Pydantic input validation.
+- [`api.py`](api.py) — FastAPI service exposing `GET /` (interactive live demo UI), `GET /health`, `POST /retrieve` (top-k local chunk search), and `POST /ask` (`{answer, sources}`) with Pydantic input validation.
 - [`eval/questions.json`](eval/questions.json) & [`eval/run_eval.py`](eval/run_eval.py) — 25-question benchmark (20 answerable with expected `(source, page)`, 5 unanswerable) measuring Retrieval Hit Rate@5, Citation Accuracy, and Unsupported-Answer Rate, saving output to [`eval/results.md`](eval/results.md).
 - [`tests/`](tests/) — `pytest` unit test suite covering chunking, vector store idempotency/retrieval, prompt construction/citation parsing (mocked Claude), and FastAPI endpoints.
 
@@ -108,7 +108,7 @@ Measured on the 454-chunk index (`all-MiniLM-L6-v2`, top-5 cosine retrieval) and
 
 | Check / Metric | Observed Result | Notes |
 | --- | --- | --- |
-| **Unit Tests (`pytest -v`)** | **24 passed** | Covers chunking, store idempotency/query, prompt/citations, and FastAPI (Claude mocked) |
+| **Unit Tests (`pytest -v`)** | **25 passed** | Covers chunking, store idempotency/query, prompt/citations, and FastAPI (Claude mocked) |
 | **Retrieval Hit Rate@5 (exact file + page)** | **15/20 (75.0%)** | Document-level file hit rate@5 is 19/20 (95.0%) |
 | **Citation Accuracy** | Pending `ANTHROPIC_API_KEY` | Run `python eval/run_eval.py` with key configured to populate |
 | **Unsupported-Answer Rate** | Pending `ANTHROPIC_API_KEY` | Run `python eval/run_eval.py` with key configured to populate |
