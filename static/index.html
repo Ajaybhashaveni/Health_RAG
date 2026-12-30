@@ -1,53 +1,125 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HealthRAG AI — Evidence-Based Healthcare Policy Intelligence</title>
+  <title>HealthRAG — Healthcare Policy Research Assistant</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #0ea5e9;
-      --accent-soft: rgba(14, 165, 233, 0.14);
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    }
-    html[data-theme="light"] {
-      --bg: #f1f5f9;
+      --bg: #fafaf8;
       --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #0284c7;
-      --accent-soft: rgba(2, 132, 199, 0.1);
-      --ok: #16a34a;
-      --warn: #d97706;
-      --err: #dc2626;
-      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --surface-alt: #f4f6f5;
+      --border: #dfe4e2;
+      --text: #1e293b;
+      --text-muted: #52606d;
+      --accent: #0f766e;
+      --accent-hover: #0d5e58;
+      --accent-tint: #f0fdfa;
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+    }
+    html[data-theme="dark"] {
+      --bg: #111618;
+      --surface: #181f22;
+      --surface-alt: #1f282b;
+      --border: #2c373b;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-tint: #132a28;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --err: #f87171;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.6;
+      font-size: 15px;
     }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    .layout {
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+    .brand span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--err); }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 9px 18px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .shell {
       display: grid;
-      grid-template-columns: 310px 1fr;
-      min-height: 100vh;
+      grid-template-columns: 300px 1fr;
+      min-height: calc(100vh - 53px);
     }
     aside {
       background: var(--surface);
@@ -55,319 +127,305 @@
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 20px;
     }
-    main {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      max-height: 100vh;
-    }
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
-    .brand p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
-    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
-    .dot.ok { background: var(--ok); }
-    .dot.err { background: var(--err); }
-
-    .btn {
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font: inherit;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn:hover { border-color: var(--accent); }
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-    .btn-primary:hover { opacity: 0.92; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .sidebar-section h2 {
+    .side-heading {
       margin: 0 0 8px;
-      font-size: 0.82rem;
+      font-size: 0.75rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
     }
     .doc-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 330px;
+      gap: 6px;
+      max-height: 250px;
       overflow-y: auto;
     }
-    .doc-item {
-      background: var(--surface-2);
+    .doc-row {
+      padding: 7px 9px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 4px;
+      background: var(--surface-alt);
       font-size: 0.8rem;
     }
-    .doc-item strong { display: block; color: var(--text); font-size: 0.82rem; }
-    .doc-meta { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+    .doc-row strong { display: block; font-size: 0.81rem; color: var(--text); }
+    .doc-row span { color: var(--text-muted); font-size: 0.74rem; }
 
-    .chat-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 24px;
+    .sample-list {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 6px;
     }
-    .empty-state {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 22px;
-      box-shadow: var(--shadow);
-    }
-    .empty-state h2 { margin: 0 0 6px; font-size: 1.1rem; }
-    .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .chip {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.83rem;
-      cursor: pointer;
+    .sample-btn {
       text-align: left;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
     }
-    .chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .sample-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
 
-    .msg {
+    .disclaimer {
+      margin-top: auto;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      background: var(--surface-alt);
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      max-height: calc(100vh - 53px);
+    }
+    .workspace {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .intro-panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
-      box-shadow: var(--shadow);
+      border-radius: 6px;
+      padding: 22px 24px;
     }
-    .msg.user {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      align-self: flex-end;
-      max-width: 82%;
+    .intro-panel h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      font-weight: 600;
     }
-    .msg-head {
+    .intro-panel p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .entry {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px 20px;
+    }
+    .entry.query {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--accent);
+    }
+    .entry-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 12px;
       margin-bottom: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
+      font-size: 0.79rem;
+      color: var(--text-muted);
     }
-    .msg-body p { margin: 0 0 8px; }
-    .msg-body ul { margin: 4px 0 8px; padding-left: 20px; }
-    .msg-body code {
-      background: var(--surface-2);
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 0.88em;
-    }
-    .cite-pill {
-      display: inline-block;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid var(--accent);
-      border-radius: 6px;
-      padding: 0 6px;
-      margin: 0 2px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .evidence-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .evidence-card {
-      background: var(--surface-2);
+    .entry-body p { margin: 0 0 10px; }
+    .entry-body p:last-child { margin-bottom: 0; }
+    .entry-body code {
+      background: var(--surface-alt);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      transition: border-color 0.2s;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 0.87em;
     }
-    .evidence-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .evidence-head {
+
+    .refs {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .refs-title {
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .refs ol {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+    }
+    details.evidence-box {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    details.evidence-box summary {
+      cursor: pointer;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .evidence-item {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface-alt);
+      font-size: 0.82rem;
+    }
+    .evidence-meta {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
       font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 6px;
       font-size: 0.78rem;
+      color: var(--text);
+      margin-bottom: 4px;
     }
     .evidence-text {
-      color: var(--muted);
-      font-size: 0.8rem;
-      max-height: 115px;
-      overflow-y: auto;
+      color: var(--text-muted);
       white-space: pre-wrap;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    .error-box {
+      padding: 10px 12px;
+      border: 1px solid var(--err);
+      border-radius: 4px;
+      color: var(--err);
+      font-size: 0.86rem;
+      background: var(--surface);
     }
 
     .composer {
       background: var(--surface);
       border-top: 1px solid var(--border);
-      padding: 14px 24px 16px;
+      padding: 14px 32px 16px;
     }
-    .composer-row { display: flex; gap: 10px; align-items: flex-end; }
+    .composer-inner {
+      max-width: 856px;
+      margin: 0 auto;
+    }
+    .composer-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
     textarea {
       flex: 1;
-      min-height: 52px;
+      min-height: 48px;
       max-height: 140px;
-      padding: 11px 13px;
-      border-radius: 10px;
+      padding: 10px 12px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
+      border-radius: 5px;
+      background: var(--bg);
       color: var(--text);
       font: inherit;
       resize: vertical;
     }
     textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-    .composer-meta {
+    .composer-foot {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-top: 8px;
-      font-size: 0.76rem;
-      color: var(--muted);
+      font-size: 0.78rem;
+      color: var(--text-muted);
       flex-wrap: wrap;
       gap: 8px;
     }
-    .disclaimer {
-      font-size: 0.76rem;
-      color: var(--muted);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-    }
-    .error-banner {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid var(--err);
-      color: var(--err);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.86rem;
-    }
 
     @media (max-width: 860px) {
-      .layout { grid-template-columns: 1fr; }
+      .shell { grid-template-columns: 1fr; }
       aside { border-right: none; border-bottom: 1px solid var(--border); }
       main { max-height: none; }
-      .msg.user { max-width: 100%; }
+      .workspace, .composer { padding: 16px; }
     }
   </style>
 </head>
 <body>
-  <div class="layout">
+  <header class="topbar">
+    <div class="brand">
+      <h1>HealthRAG</h1>
+      <span>Medicare &amp; HHS-OIG Policy Research Assistant</span>
+    </div>
+    <nav class="nav-actions" aria-label="Application controls">
+      <div class="status-tag" id="status-pill"><span class="dot" id="status-dot"></span><span id="status-text">Connecting...</span></div>
+      <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a>
+      <a href="https://github.com/Ajaybhashaveni/Health_RAG" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <button class="btn" type="button" onclick="clearConversation()">Clear</button>
+      <button class="btn" id="theme-btn" type="button" onclick="toggleTheme()">Dark Theme</button>
+    </nav>
+  </header>
+
+  <div class="shell">
     <aside>
-      <div class="brand">
-        <h1>HealthRAG AI</h1>
-        <p>Evidence-Based Healthcare Policy Intelligence</p>
-      </div>
-
-      <div class="sidebar-section">
-        <h2>System Status</h2>
-        <div class="pill" id="status-pill"><span class="dot" id="status-dot"></span><span id="status-text">Checking backend...</span></div>
-        <div style="margin-top:8px;font-size:0.8rem;color:var(--muted);" id="mode-info">Loading configuration...</div>
-      </div>
-
-      <div class="sidebar-section">
-        <h2>Indexed Policy Corpus (<span id="doc-count">0</span>)</h2>
+      <div>
+        <h2 class="side-heading">Indexed Corpus (<span id="doc-count">0</span>)</h2>
         <div class="doc-list" id="doc-list">
-          <div class="doc-item">Loading documents...</div>
+          <div class="doc-row">Loading policy documents...</div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="side-heading">Example Policy Queries</h2>
+        <div class="sample-list">
+          <button class="sample-btn" type="button" onclick="askSample('Among payment requests denied by Medicare Advantage Organizations in the OIG review, what percentage met Medicare coverage rules and MAO billing rules?')">MA payment denials meeting coverage rules</button>
+          <button class="sample-btn" type="button" onclick="askSample('Which HCPCS code may eligible Medicare telehealth originating sites bill for the originating-site facility fee?')">Telehealth originating-site HCPCS code</button>
+          <button class="sample-btn" type="button" onclick="askSample('What percentage of E/M consultations did OIG report in 2006 failed to meet Medicare coverage requirements, and when did CMS discontinue them?')">E/M consultation improper payments</button>
+          <button class="sample-btn" type="button" onclick="askSample('Which two Medicare Administrative Contractors had LCDs requiring a written treatment plan with anticipated psychotherapy goals?')">Psychotherapy MAC documentation LCDs</button>
+          <button class="sample-btn" type="button" onclick="askSample('What is the exact 2026 Texas Medicaid reimbursement rate for adult dental cleanings?')">Out-of-scope refusal test</button>
         </div>
       </div>
 
       <div class="disclaimer">
-        <strong>Educational Research Disclaimer:</strong> HealthRAG AI retrieves excerpts exclusively from public HHS-OIG Medicare reports (zero PHI). It is not medical, billing, or legal advice.
-      </div>
-
-      <div style="font-size:0.8rem;display:flex;gap:12px;flex-wrap:wrap;">
-        <a href="https://github.com/Ajaybhashaveni/Health_RAG" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
-        <a href="/docs" target="_blank" rel="noopener noreferrer">Swagger API</a>
-        <a href="/health" target="_blank" rel="noopener noreferrer">/health</a>
-        <a href="/ready" target="_blank" rel="noopener noreferrer">/ready</a>
+        <strong>Research Disclaimer:</strong> Retrieves and synthesizes excerpts strictly from public HHS-OIG Medicare reports (zero PHI). Not medical, billing, or legal advice.
       </div>
     </aside>
 
     <main>
-      <div class="topbar">
-        <div class="pill" id="retrieval-pill">Retrieval: Hybrid (Dense + BM25 + RRF)</div>
-        <div class="topbar-actions">
-          <button class="btn" id="clear-btn" type="button" onclick="clearConversation()">Clear Conversation</button>
-          <button class="btn" id="theme-btn" type="button" onclick="toggleTheme()">Light Mode</button>
-        </div>
-      </div>
-
-      <div class="chat-scroll" id="chat-scroll">
-        <div class="empty-state" id="empty-state">
-          <h2>Ask about Medicare Billing, Prior Authorization, Telehealth &amp; E/M Policy</h2>
-          <p style="margin:0;color:var(--muted);font-size:0.9rem;">
-            Answers are grounded strictly in retrieved HHS-OIG policy excerpts with inline <code>[file, page]</code> citations. If no LLM API key is configured, the assistant runs in explicitly labelled <strong>Retrieval-Only Mode</strong>.
-          </p>
-          <div class="samples">
-            <button class="chip" type="button" onclick="askSample('Among payment requests denied by Medicare Advantage Organizations in the OIG review, what percentage met Medicare coverage rules and MAO billing rules?')">MA Payment Denials (18%)</button>
-            <button class="chip" type="button" onclick="askSample('Which HCPCS code may eligible Medicare telehealth originating sites bill for the originating-site facility fee?')">Telehealth Q3014 Facility Fee</button>
-            <button class="chip" type="button" onclick="askSample('What percentage of E/M consultations did OIG report in 2006 failed to meet Medicare coverage requirements, and when did CMS discontinue them?')">E/M Consultation Denials</button>
-            <button class="chip" type="button" onclick="askSample('Which two Medicare Administrative Contractors had LCDs requiring a written treatment plan with anticipated psychotherapy goals?')">Psychotherapy MAC LCDs</button>
-            <button class="chip" type="button" onclick="askSample('What is the exact 2026 Texas Medicaid reimbursement rate for adult dental cleanings?')">Unanswerable Scope Test</button>
-          </div>
-        </div>
+      <div class="workspace" id="workspace">
+        <section class="intro-panel" id="intro-panel">
+          <h2>Grounded Healthcare Reimbursement Research</h2>
+          <p id="mode-summary">Checking retrieval index and LLM provider status...</p>
+        </section>
       </div>
 
       <form class="composer" onsubmit="handleSubmit(event)">
-        <div class="composer-row">
-          <textarea id="question-input" placeholder="Ask a healthcare policy question (3–1000 characters)..." minlength="3" maxlength="1000" required></textarea>
-          <button class="btn btn-primary" id="submit-btn" type="submit">Ask</button>
-        </div>
-        <div class="composer-meta">
-          <span id="submit-mode-hint">Mode: detecting...</span>
-          <span>Top-K: <select id="topk-select" aria-label="Top K passages"><option value="3">3</option><option value="5" selected>5</option><option value="8">8</option></select></span>
+        <div class="composer-inner">
+          <div class="composer-row">
+            <label for="question-input" class="side-heading" style="position:absolute;left:-9999px;">Policy Question</label>
+            <textarea id="question-input" placeholder="Enter a Medicare billing, prior authorization, or telehealth policy question..." minlength="3" maxlength="1000" required></textarea>
+            <button class="btn btn-primary" id="submit-btn" type="submit">Submit</button>
+          </div>
+          <div class="composer-foot">
+            <span id="provider-hint">Mode: detecting...</span>
+            <span>Passages:
+              <select id="topk-select" aria-label="Number of passages">
+                <option value="3">Top 3</option>
+                <option value="5" selected>Top 5</option>
+                <option value="8">Top 8</option>
+              </select>
+            </span>
+          </div>
         </div>
       </form>
     </main>
   </div>
 
   <script>
-    const state = { llmConfigured: false, activeProvider: null, activeModel: null, loading: false };
+    const state = { llmConfigured: false, loading: false };
 
     function escapeHtml(str) {
       return String(str)
@@ -378,43 +436,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    function renderSafeMarkdown(text, msgIdx) {
-      let safe = escapeHtml(text);
-      safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
-      safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-      safe = safe.replace(
-        /\[([^\[\],]+?\.(?:pdf|txt|md))\s*,\s*(?:page\s*|p\.?\s*)?(\d+)\]/gi,
-        (_, file, page) => `<button type="button" class="cite-pill" onclick="highlightSource(${msgIdx}, '${file}', ${page})">[${file}, p.${page}]</button>`
-      );
-      const paragraphs = safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br/>")}</p>`);
-      return paragraphs.join("");
-    }
-
-    function highlightSource(msgIdx, file, page) {
-      document.querySelectorAll(".evidence-card.highlight").forEach(el => el.classList.remove("highlight"));
-      const card = document.querySelector(`[data-cite="${msgIdx}:${file}:${page}"]`);
-      if (card) {
-        card.classList.add("highlight");
-        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-
-    function toggleTheme() {
-      const html = document.documentElement;
-      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      html.setAttribute("data-theme", next);
-      localStorage.setItem("healthrag_theme", next);
-      document.getElementById("theme-btn").textContent = next === "dark" ? "Light Mode" : "Dark Mode";
-    }
-
-    (function initTheme() {
-      const saved = localStorage.getItem("healthrag_theme");
-      if (saved === "light" || saved === "dark") {
-        document.documentElement.setAttribute("data-theme", saved);
-        document.getElementById("theme-btn").textContent = saved === "dark" ? "Light Mode" : "Dark Mode";
-      }
-    })();
-
     async function safeJson(res) {
       const raw = await res.text();
       if (!raw) {
@@ -423,9 +444,32 @@
       try {
         return JSON.parse(raw);
       } catch {
-        return { detail: `Non-JSON response from server (HTTP ${res.status}). The server may be restarting or out of memory.` };
+        return { detail: `Non-JSON response from server (HTTP ${res.status}). The service may be restarting or out of memory.` };
       }
     }
+
+    function renderSafeMarkdown(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br/>")}</p>`).join("");
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
+      html.setAttribute("data-theme", next);
+      localStorage.setItem("healthrag_theme", next);
+      document.getElementById("theme-btn").textContent = next === "light" ? "Dark Theme" : "Light Theme";
+    }
+
+    (function initTheme() {
+      const saved = localStorage.getItem("healthrag_theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+        document.getElementById("theme-btn").textContent = saved === "light" ? "Dark Theme" : "Light Theme";
+      }
+    })();
 
     async function loadStatusAndDocs() {
       try {
@@ -435,44 +479,36 @@
         if (!statusRes.ok) throw new Error(st.detail || `HTTP ${statusRes.status}`);
 
         state.llmConfigured = Boolean(st.llm_configured);
-        state.activeProvider = st.active_provider;
-        state.activeModel = st.active_model;
-
         const dot = document.getElementById("status-dot");
         const statusText = document.getElementById("status-text");
+
         if (st.status === "ready") {
           dot.className = "dot ok";
           statusText.textContent = `Ready · ${st.indexed_chunks} chunks`;
         } else {
           dot.className = "dot err";
-          statusText.textContent = `Index empty (${st.indexed_chunks} chunks)`;
+          statusText.textContent = `Index empty (${st.indexed_chunks})`;
         }
 
-        document.getElementById("retrieval-pill").textContent =
-          st.retrieval_mode === "hybrid_bm25_rrf_rerank"
-            ? "Retrieval: Hybrid (Dense + BM25 + RRF + Reranker)"
-            : "Retrieval: Hybrid (Dense + BM25 + RRF)";
+        document.getElementById("mode-summary").textContent = state.llmConfigured
+          ? `Connected to ${st.active_provider} (${st.active_model}) with hybrid semantic + BM25 retrieval over ${st.indexed_documents} HHS-OIG Medicare reports.`
+          : `Running in Retrieval-Only Mode (no LLM API key configured). Queries return the top-ranked policy excerpts from ${st.indexed_documents} HHS-OIG reports.`;
 
-        document.getElementById("mode-info").innerHTML = state.llmConfigured
-          ? `LLM Mode: <strong>${escapeHtml(st.active_provider)}</strong> (${escapeHtml(st.active_model || "")})`
-          : `<strong>Retrieval-Only Mode</strong> (No LLM API key set — returns ranked source passages only)`;
-
-        document.getElementById("submit-mode-hint").textContent = state.llmConfigured
-          ? `Mode: Grounded RAG (${st.active_provider})`
-          : "Mode: Retrieval-Only (no LLM key configured)";
+        document.getElementById("provider-hint").textContent = state.llmConfigured
+          ? `Provider: ${st.active_provider} (${st.active_model})`
+          : "Mode: Retrieval-Only (local passages)";
 
         document.getElementById("doc-count").textContent = docs.count || 0;
-        const docList = document.getElementById("doc-list");
-        docList.innerHTML = (docs.documents || []).map(d => `
-          <div class="doc-item">
-            <strong>${escapeHtml(d.report_id)} · ${escapeHtml(d.source)}</strong>
-            <div class="doc-meta">${escapeHtml(d.pages)} pages · ${escapeHtml(d.chunks)} chunks · ${escapeHtml(d.issued)}</div>
+        document.getElementById("doc-list").innerHTML = (docs.documents || []).map(d => `
+          <div class="doc-row">
+            <strong>${escapeHtml(d.report_id)}</strong>
+            <span>${escapeHtml(d.source)} · ${escapeHtml(d.pages)} pp</span>
           </div>
-        `).join("") || '<div class="doc-item">No documents indexed.</div>';
+        `).join("") || '<div class="doc-row">No documents indexed.</div>';
       } catch (err) {
         document.getElementById("status-dot").className = "dot err";
-        document.getElementById("status-text").textContent = "Backend unreachable";
-        document.getElementById("mode-info").textContent = String(err);
+        document.getElementById("status-text").textContent = "Unavailable";
+        document.getElementById("mode-summary").textContent = `Backend error: ${String(err)}`;
       }
     }
 
@@ -482,19 +518,17 @@
     }
 
     function clearConversation() {
-      const chat = document.getElementById("chat-scroll");
-      const empty = document.getElementById("empty-state");
-      chat.innerHTML = "";
-      chat.appendChild(empty);
-      empty.style.display = "block";
+      const ws = document.getElementById("workspace");
+      const intro = document.getElementById("intro-panel");
+      ws.innerHTML = "";
+      ws.appendChild(intro);
     }
 
     async function copyText(btn, text) {
       try {
         await navigator.clipboard.writeText(text);
-        const orig = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = orig; }, 1500);
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy Answer"; }, 1400);
       } catch {
         btn.textContent = "Copy failed";
       }
@@ -506,32 +540,27 @@
       if (q.length >= 3) submitQuestion(q);
     }
 
-    let msgCounter = 0;
-
     async function submitQuestion(question) {
       if (state.loading) return;
       state.loading = true;
       const submitBtn = document.getElementById("submit-btn");
       submitBtn.disabled = true;
-      submitBtn.textContent = "Searching...";
+      submitBtn.textContent = "Working...";
 
-      const chat = document.getElementById("chat-scroll");
-      const empty = document.getElementById("empty-state");
-      if (empty) empty.style.display = "none";
+      const ws = document.getElementById("workspace");
 
-      const userDiv = document.createElement("div");
-      userDiv.className = "msg user";
-      userDiv.innerHTML = `<div class="msg-head"><span>You</span></div><div class="msg-body"><p>${escapeHtml(question)}</p></div>`;
-      chat.appendChild(userDiv);
+      const qDiv = document.createElement("article");
+      qDiv.className = "entry query";
+      qDiv.innerHTML = `<div class="entry-head"><span>Research Query</span></div><div class="entry-body"><p>${escapeHtml(question)}</p></div>`;
+      ws.appendChild(qDiv);
 
-      const loadingDiv = document.createElement("div");
-      loadingDiv.className = "msg";
-      loadingDiv.innerHTML = `<div class="msg-head"><span>HealthRAG AI</span><span>Loading...</span></div><div class="msg-body"><p style="color:var(--muted)">Retrieving policy excerpts...</p></div>`;
-      chat.appendChild(loadingDiv);
-      chat.scrollTop = chat.scrollHeight;
+      const aDiv = document.createElement("article");
+      aDiv.className = "entry";
+      aDiv.innerHTML = `<div class="entry-head"><span>Response</span><span>Retrieving policy passages...</span></div>`;
+      ws.appendChild(aDiv);
+      ws.scrollTop = ws.scrollHeight;
 
       const topK = Number(document.getElementById("topk-select").value || 5);
-      const msgIdx = ++msgCounter;
 
       try {
         if (state.llmConfigured) {
@@ -541,12 +570,11 @@
           ]);
           const askData = await safeJson(askRes);
           const retData = await safeJson(retRes);
-
           if (!askRes.ok) {
-            loadingDiv.innerHTML = `<div class="error-banner"><strong>HTTP ${askRes.status}:</strong> ${escapeHtml(askData.detail || "Request failed")}</div>`;
+            aDiv.innerHTML = `<div class="error-box"><strong>HTTP ${askRes.status}:</strong> ${escapeHtml(askData.detail || "Request failed")}</div>`;
             return;
           }
-          renderAnswerCard(loadingDiv, msgIdx, askData.answer, `${askData.provider} · ${askData.model} · ${askData.latency_ms}ms`, retData.chunks || []);
+          renderResponse(aDiv, askData.answer, `${askData.provider} · ${askData.model} · ${askData.latency_ms} ms`, askData.sources || [], retData.chunks || []);
         } else {
           const retRes = await fetch("/retrieve", {
             method: "POST",
@@ -555,41 +583,45 @@
           });
           const retData = await safeJson(retRes);
           if (!retRes.ok) {
-            loadingDiv.innerHTML = `<div class="error-banner"><strong>HTTP ${retRes.status}:</strong> ${escapeHtml(retData.detail || "Retrieval failed")}</div>`;
+            aDiv.innerHTML = `<div class="error-box"><strong>HTTP ${retRes.status}:</strong> ${escapeHtml(retData.detail || "Retrieval failed")}</div>`;
             return;
           }
-          const summary = `**Retrieval-Only Mode (No LLM API Key Configured):** Showing the top ${retData.chunks.length} policy passages ranked by hybrid semantic + BM25 search. Configure \`ANTHROPIC_API_KEY\`, \`GEMINI_API_KEY\`, or \`GROQ_API_KEY\` to enable synthesized AI answers.`;
-          renderAnswerCard(loadingDiv, msgIdx, summary, `Retrieval-Only · ${retData.latency_ms}ms`, retData.chunks || []);
+          const note = `**Retrieval-Only Mode:** No LLM API key is configured. Inspect the ${retData.chunks.length} ranked policy passages below.`;
+          renderResponse(aDiv, note, `Retrieval-Only · ${retData.latency_ms} ms`, [], retData.chunks || []);
         }
       } catch (err) {
-        loadingDiv.innerHTML = `<div class="error-banner">Network error: ${escapeHtml(String(err))}</div>`;
+        aDiv.innerHTML = `<div class="error-box">Network error: ${escapeHtml(String(err))}</div>`;
       } finally {
         state.loading = false;
         submitBtn.disabled = false;
-        submitBtn.textContent = "Ask";
+        submitBtn.textContent = "Submit";
         document.getElementById("question-input").value = "";
-        chat.scrollTop = chat.scrollHeight;
+        ws.scrollTop = ws.scrollHeight;
       }
     }
 
-    function renderAnswerCard(container, msgIdx, answerText, metaLabel, chunks) {
-      const cardsHtml = chunks.map((c, idx) => `
-        <div class="evidence-card" data-cite="${msgIdx}:${escapeHtml(c.source)}:${c.page}">
-          <div class="evidence-head">
-            <span>#${idx + 1} [${escapeHtml(c.source)}, p.${c.page}]</span>
-            <span>score: ${Number(c.score).toFixed(4)}</span>
-          </div>
-          <div class="evidence-text">${escapeHtml(c.text)}</div>
-        </div>
-      `).join("");
+    function renderResponse(container, answerText, metaLabel, sources, chunks) {
+      const refsHtml = sources.length
+        ? `<div class="refs"><div class="refs-title">References</div><ol>${sources.map(s => `<li><code>${escapeHtml(s.source)}</code>, page ${s.page}</li>`).join("")}</ol></div>`
+        : "";
+
+      const evidenceHtml = chunks.length
+        ? `<details class="evidence-box"><summary>Source Evidence (${chunks.length} retrieved passages)</summary>${chunks.map((c, i) => `
+            <div class="evidence-item">
+              <div class="evidence-meta"><span>[${i + 1}] ${escapeHtml(c.source)}, p.${c.page}</span><span>score: ${Number(c.score).toFixed(4)}</span></div>
+              <div class="evidence-text">${escapeHtml(c.text)}</div>
+            </div>
+          `).join("")}</details>`
+        : "";
 
       container.innerHTML = `
-        <div class="msg-head">
-          <span>HealthRAG AI · ${escapeHtml(metaLabel)}</span>
-          <button type="button" class="btn" style="padding:4px 10px;font-size:0.78rem;" data-copy-btn>Copy Answer</button>
+        <div class="entry-head">
+          <span>${escapeHtml(metaLabel)}</span>
+          <button type="button" class="btn" data-copy-btn>Copy Answer</button>
         </div>
-        <div class="msg-body">${renderSafeMarkdown(answerText, msgIdx)}</div>
-        ${chunks.length ? `<div class="evidence-grid">${cardsHtml}</div>` : ""}
+        <div class="entry-body">${renderSafeMarkdown(answerText)}</div>
+        ${refsHtml}
+        ${evidenceHtml}
       `;
       const copyBtn = container.querySelector("[data-copy-btn]");
       if (copyBtn) copyBtn.addEventListener("click", () => copyText(copyBtn, answerText));
