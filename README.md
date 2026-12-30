@@ -1,5 +1,7 @@
 # HealthRAG AI (`healthcare-policy-rag`)
 
+Live Website link:https://healthrag-ai.onrender.com
+
 [![CI/CD — Lint, Test, Coverage, Security & Docker](https://github.com/Ajaybhashaveni/Health_RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Ajaybhashaveni/Health_RAG/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
