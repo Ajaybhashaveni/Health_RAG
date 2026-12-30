@@ -1,6 +1,14 @@
 # HealthRAG AI (`healthcare-policy-rag`)
 
+[![CI/CD — Lint, Test, Coverage, Security & Docker](https://github.com/Ajaybhashaveni/Health_RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Ajaybhashaveni/Health_RAG/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-Hybrid%20BM25%20%2B%20RRF-orange)
+![Coverage](https://img.shields.io/badge/Coverage-87%25-brightgreen)
+
 **Evidence-Based Healthcare Policy Intelligence** — A production-ready Retrieval-Augmented Generation (RAG) assistant for researching public Medicare & HHS-OIG reimbursement, prior-authorization denial, telehealth, and evaluation & management (E/M) policy documents.
+
+> **Deployment Note:** Configured for Render (`https://healthrag-ai.onrender.com` via `render.yaml`), currently awaiting Render dashboard verification / `GROQ_API_KEY` environment setup. Runs end-to-end locally and via Docker.
 
 > **Educational Research & Zero-PHI Notice:** This application indexes **only public federal HHS-OIG Medicare reports** (7 PDFs, 280 pages, 454 chunks). No patient data or Protected Health Information (PHI) is collected, stored, or processed. It is an educational research tool and not medical, billing, or legal advice.
 
@@ -95,10 +103,14 @@ Measured on the 25-question benchmark (20 answerable + 5 unanswerable) over 454 
 | **Document-Level Hit Rate@5** | 19/20 (95.0%) | **20/20 (100.0%)** |
 | **Exact Page-Level Hit Rate@5** | 15/20 (75.0%) | **19/20 (95.0%)** |
 | **Mean Reciprocal Rank (MRR@5)** | — | **0.8333** |
-| **Avg Retrieval Latency** | — | **1857.55 ms** *(CPU reranker)* |
+| **Avg Retrieval Latency** | — | **1816.26 ms** *(P95: **2651.71 ms**, CPU reranker)* |
 | **Citation Accuracy** | — | **19/20 (95.0%)** |
 | **Unsupported-Answer Rate** | — | **0/5 (0.0%)** |
-| **Avg End-to-End Latency** | — | **16217.55 ms** *(incl. Groq API)* |
+| **Avg End-to-End Latency** | — | **13746.93 ms** *(P95: **21352.88 ms**, incl. Groq API)* |
+
+### UI Verification Screenshot
+
+![HealthRAG AI Responsive UI](docs/screenshots/healthrag-mobile.png)
 
 ## Documentation
 
@@ -115,3 +127,7 @@ Measured on the 25-question benchmark (20 answerable + 5 unanswerable) over 454 
 - CPU Cross-Encoder reranking averages ~1.86s per query; set `ENABLE_RERANKER=false` on constrained 512 MB free-tier hosts (`render.yaml` already sets `ENABLE_RERANKER=false`).
 - Single-turn stateless QA API (`/ask`); client UI maintains session chat history locally.
 - Live public deployment requires adding your `GROQ_API_KEY` (or `ANTHROPIC_API_KEY` / `GEMINI_API_KEY`) in the host's Environment settings so `/ask` is enabled for public visitors without them supplying a key.
+
+## Author
+
+**Bhashaveni Ajay** — [GitHub](https://github.com/Ajaybhashaveni) · [Repository](https://github.com/Ajaybhashaveni/Health_RAG)

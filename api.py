@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -82,14 +83,17 @@ rate_limiter = SlidingWindowRateLimiter()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize corpus and vector index automatically on startup when enabled."""
+    """Start background corpus/index initialization so /health binds immediately."""
     skip_init = os.getenv("SKIP_STARTUP_INIT", "0").strip().lower() in {"1", "true", "yes"}
     if not skip_init:
-        try:
-            store = get_store()
-            ensure_store_populated(store)
-        except Exception as exc:
-            logger.error("Startup corpus initialization failed: %s", exc)
+        def _init_worker() -> None:
+            try:
+                store = get_store()
+                ensure_store_populated(store)
+            except Exception as exc:
+                logger.error("Startup corpus initialization failed: %s", exc)
+
+        threading.Thread(target=_init_worker, name="healthrag-init", daemon=True).start()
     yield
 
 

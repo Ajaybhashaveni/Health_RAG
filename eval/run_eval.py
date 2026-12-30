@@ -181,8 +181,15 @@ def evaluate(
         sum(o.retrieval_latency_ms for o in outcomes) / len(outcomes),
         2,
     )
-    e2e_values = [o.e2e_latency_ms for o in outcomes if o.e2e_latency_ms is not None]
+    ret_sorted = sorted(o.retrieval_latency_ms for o in outcomes)
+    p95_ret_ms = round(ret_sorted[min(len(ret_sorted) - 1, int(0.95 * len(ret_sorted)))], 2)
+    e2e_values = sorted(o.e2e_latency_ms for o in outcomes if o.e2e_latency_ms is not None)
     avg_e2e_ms = round(sum(e2e_values) / len(e2e_values), 2) if e2e_values else None
+    p95_e2e_ms = (
+        round(e2e_values[min(len(e2e_values) - 1, int(0.95 * len(e2e_values)))], 2)
+        if e2e_values
+        else None
+    )
 
     metrics: dict[str, Any] = {
         "timestamp_utc": datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
@@ -200,7 +207,9 @@ def evaluate(
         "retrieval_file_hit_rate_at_5": file_hits / total_answerable if total_answerable else 0.0,
         "mrr_at_5": round(mrr, 4),
         "avg_retrieval_latency_ms": avg_ret_ms,
+        "p95_retrieval_latency_ms": p95_ret_ms,
         "avg_e2e_latency_ms": avg_e2e_ms,
+        "p95_e2e_latency_ms": p95_e2e_ms,
         "citation_matches": (
             sum(1 for o in answerable_outcomes if o.citation_match) if llm_enabled else None
         ),
@@ -232,7 +241,7 @@ def format_markdown_report(
     if metrics["llm_enabled"]:
         cit_str = f"{metrics['citation_matches']}/{metrics['answerable_count']} ({metrics['citation_accuracy'] * 100:.1f}%)"
         unsup_str = f"{metrics['unsupported_answers']}/{metrics['unanswerable_count']} ({metrics['unsupported_answer_rate'] * 100:.1f}%)"
-        e2e_str = f"{metrics['avg_e2e_latency_ms']} ms"
+        e2e_str = f"{metrics['avg_e2e_latency_ms']} ms (P95: {metrics['p95_e2e_latency_ms']} ms)"
         mode_str = f"Full RAG (`{metrics['model']}`)"
     else:
         cit_str = "Pending (no LLM API key configured)"
@@ -257,7 +266,7 @@ def format_markdown_report(
         f"| **Retrieval Hit Rate@5 (exact file + page)** | {metrics['retrieval_exact_hits']}/{metrics['answerable_count']} ({hit_pct}) |",
         f"| **Retrieval Hit Rate@5 (document file only)** | {metrics['retrieval_file_hits']}/{metrics['answerable_count']} ({file_hit_pct}) |",
         f"| **Mean Reciprocal Rank (MRR@5)** | {metrics['mrr_at_5']:.4f} |",
-        f"| **Avg Retrieval Latency** | {metrics['avg_retrieval_latency_ms']} ms |",
+        f"| **Avg Retrieval Latency** | {metrics['avg_retrieval_latency_ms']} ms (P95: {metrics['p95_retrieval_latency_ms']} ms) |",
         f"| **Citation Accuracy** | {cit_str} |",
         f"| **Unsupported-Answer Rate** | {unsup_str} |",
         f"| **Avg End-to-End Latency** | {e2e_str} |",
