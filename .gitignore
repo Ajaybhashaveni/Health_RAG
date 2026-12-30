@@ -13,9 +13,8 @@ env/
 .env.*
 !.env.example
 
-# Local vector store & downloaded PDFs (keep directory placeholders if desired)
+# Local vector store (rebuilt idempotently from bundled data/raw/*.pdf)
 data/chroma/
-data/raw/*.pdf
 
 # IDE / OS
 .vscode/
