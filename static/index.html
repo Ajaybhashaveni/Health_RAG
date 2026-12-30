@@ -415,11 +415,24 @@
       }
     })();
 
+    async function safeJson(res) {
+      const raw = await res.text();
+      if (!raw) {
+        return { detail: `Empty response from server (HTTP ${res.status})` };
+      }
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return { detail: `Non-JSON response from server (HTTP ${res.status}). The server may be restarting or out of memory.` };
+      }
+    }
+
     async function loadStatusAndDocs() {
       try {
         const [statusRes, docsRes] = await Promise.all([fetch("/api/status"), fetch("/api/documents")]);
-        const st = await statusRes.json();
-        const docs = await docsRes.json();
+        const st = await safeJson(statusRes);
+        const docs = await safeJson(docsRes);
+        if (!statusRes.ok) throw new Error(st.detail || `HTTP ${statusRes.status}`);
 
         state.llmConfigured = Boolean(st.llm_configured);
         state.activeProvider = st.active_provider;
@@ -526,8 +539,8 @@
             fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, top_k: topK }) }),
             fetch("/retrieve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, top_k: topK }) })
           ]);
-          const askData = await askRes.json();
-          const retData = await retRes.json();
+          const askData = await safeJson(askRes);
+          const retData = await safeJson(retRes);
 
           if (!askRes.ok) {
             loadingDiv.innerHTML = `<div class="error-banner"><strong>HTTP ${askRes.status}:</strong> ${escapeHtml(askData.detail || "Request failed")}</div>`;
@@ -540,7 +553,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question, top_k: topK })
           });
-          const retData = await retRes.json();
+          const retData = await safeJson(retRes);
           if (!retRes.ok) {
             loadingDiv.innerHTML = `<div class="error-banner"><strong>HTTP ${retRes.status}:</strong> ${escapeHtml(retData.detail || "Retrieval failed")}</div>`;
             return;

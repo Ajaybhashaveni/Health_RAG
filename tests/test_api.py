@@ -172,6 +172,7 @@ def test_demo_ui_and_retrieve_endpoint() -> None:
 
     assert ui_resp.status_code == 200
     assert "HealthRAG AI" in ui_resp.text
+    assert "safeJson" in ui_resp.text
     assert ret_resp.status_code == 200
     data = ret_resp.json()
     assert len(data["chunks"]) == 1
