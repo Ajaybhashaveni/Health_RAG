@@ -5,16 +5,15 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
-    ENABLE_RERANKER=true \
+    ENABLE_RERANKER=false \
     HF_HOME=/app/.cache/huggingface
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 
 COPY . .
 
-# Pre-download corpus & pre-warm embedding/reranker models + ChromaDB during build
-# Falls back to runtime auto-init if network is restricted at build time
+# Pre-download corpus & pre-warm embedding model + ChromaDB during image build
 RUN python download_corpus.py && python ingest.py || true
 
 EXPOSE 8000

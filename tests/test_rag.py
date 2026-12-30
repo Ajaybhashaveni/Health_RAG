@@ -229,6 +229,7 @@ def test_gemini_groq_backends_and_env_builder(monkeypatch: pytest.MonkeyPatch) -
     groq = GroqBackend(api_key="test-key", client=groq_client)
     assert "Groq reply" in groq.generate("sys", "user", 100)
 
+    monkeypatch.setattr("rag.load_dotenv", lambda: False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)

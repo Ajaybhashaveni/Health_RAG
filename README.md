@@ -24,7 +24,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full design details.
 
 - **Automated Corpus Restoration:** [`download_corpus.py`](download_corpus.py) fetches all 7 official HHS-OIG PDFs, validates HTTP responses and `%PDF` headers, retries transient failures, and maintains [`data/manifest.json`](data/manifest.json) with SHA-256 checksums.
 - **Hybrid Retrieval + Reranking:** Combines ChromaDB dense cosine search (`all-MiniLM-L6-v2`), `BM25Okapi` lexical search, Reciprocal Rank Fusion (`k=60`), and `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking (configurable via `ENABLE_RERANKER`).
-- **Multi-Provider LLM Layer:** Supports **Anthropic Claude** (`claude-sonnet-4-6`), **Google Gemini** (`gemini-2.5-flash`), and **Groq** (`llama-3.3-70b-versatile`) with timeouts, bounded retries, automatic fallback, and explicit **Retrieval-Only Mode** when no API key is set.
+- **Multi-Provider LLM Layer:** Supports **Groq** (`openai/gpt-oss-120b`), **Anthropic Claude** (`claude-sonnet-4-6`), and **Google Gemini** (`gemini-2.5-flash`) with timeouts, bounded retries, automatic fallback, and explicit **Retrieval-Only Mode** when no API key is set.
 - **HealthRAG AI Dashboard ([`static/index.html`](static/index.html)):** Responsive chat UI with dark/light themes, clickable `[file, page]` citations, source evidence cards, XSS-safe Markdown rendering, copy/clear controls, and live status/document panels.
 - **Production Security & Ops:** Prompt-injection filtering, `16 KB` payload cap (`413`), per-IP rate limiting (`429`), restricted CORS, `X-Process-Time-Ms` latency header, `/health` vs. `/ready` probes, and GitHub Actions CI/CD.
 
@@ -88,16 +88,17 @@ pytest -v --cov --cov-report=term-missing
 
 ### RAG Benchmark ([`eval/results.md`](eval/results.md))
 
-Measured on the 25-question benchmark (20 answerable + 5 unanswerable) over 454 indexed chunks:
+Measured on the 25-question benchmark (20 answerable + 5 unanswerable) over 454 indexed chunks using `groq:openai/gpt-oss-120b`:
 
-| Metric | Baseline (Dense-Only) | Upgraded (`hybrid_bm25_rrf_rerank`) |
+| Metric | Baseline (Dense-Only) | Upgraded (`hybrid_bm25_rrf_rerank` + `openai/gpt-oss-120b`) |
 | --- | :---: | :---: |
 | **Document-Level Hit Rate@5** | 19/20 (95.0%) | **20/20 (100.0%)** |
 | **Exact Page-Level Hit Rate@5** | 15/20 (75.0%) | **19/20 (95.0%)** |
 | **Mean Reciprocal Rank (MRR@5)** | — | **0.8333** |
-| **Avg Retrieval Latency** | — | **2722.24 ms** *(CPU reranker)* |
-| **Citation Accuracy** | Pending API key | Pending API key (`eval/run_eval.py`) |
-| **Unsupported-Answer Rate** | Pending API key | Pending API key (`eval/run_eval.py`) |
+| **Avg Retrieval Latency** | — | **1857.55 ms** *(CPU reranker)* |
+| **Citation Accuracy** | — | **19/20 (95.0%)** |
+| **Unsupported-Answer Rate** | — | **0/5 (0.0%)** |
+| **Avg End-to-End Latency** | — | **16217.55 ms** *(incl. Groq API)* |
 
 ## Documentation
 
@@ -111,6 +112,6 @@ Measured on the 25-question benchmark (20 answerable + 5 unanswerable) over 454 
 
 ## Limitations & Next Steps
 
-- Live LLM metrics (`Citation Accuracy` and `Unsupported-Answer Rate`) remain pending until `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `GROQ_API_KEY` is configured and `python eval/run_eval.py` is run.
-- CPU Cross-Encoder reranking adds ~2.7s per query; set `ENABLE_RERANKER=false` on constrained 512 MB free-tier hosts.
+- CPU Cross-Encoder reranking averages ~1.86s per query; set `ENABLE_RERANKER=false` on constrained 512 MB free-tier hosts (`render.yaml` already sets `ENABLE_RERANKER=false`).
 - Single-turn stateless QA API (`/ask`); client UI maintains session chat history locally.
+- Live public deployment requires adding your `GROQ_API_KEY` (or `ANTHROPIC_API_KEY` / `GEMINI_API_KEY`) in the host's Environment settings so `/ask` is enabled for public visitors without them supplying a key.

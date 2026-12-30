@@ -3,7 +3,7 @@ services:
     name: healthrag-ai
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python download_corpus.py && python ingest.py
+    buildCommand: pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt && python download_corpus.py && python ingest.py
     startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
@@ -20,7 +20,7 @@ services:
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
       - key: GROQ_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-120b
       - key: EMBEDDING_MODEL
         value: all-MiniLM-L6-v2
       - key: ENABLE_RERANKER
@@ -29,3 +29,5 @@ services:
         value: "5"
       - key: RATE_LIMIT_PER_MINUTE
         value: "60"
+      - key: ALLOWED_ORIGINS
+        value: https://healthrag-ai.onrender.com
