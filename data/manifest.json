@@ -1,0 +1,83 @@
+{
+  "generated_at_utc": "2026-12-30 15:12:33 UTC",
+  "document_count": 7,
+  "documents": [
+    {
+      "report_id": "OEI-09-18-00260",
+      "filename": "oig-ma-prior-auth-denials-2022.pdf",
+      "title": "Some Medicare Advantage Organization Denials of Prior Authorization Requests Raise Concerns About Beneficiary Access to Medically Necessary Care",
+      "url": "https://oig.hhs.gov/oei/reports/OEI-09-18-00260.pdf",
+      "issued": "April 2022",
+      "pages": 61,
+      "size_bytes": 967384,
+      "sha256": "45a7cb665efe0b83479e21e09d12182af6e13e7cec531ef5ed720d48729089e3",
+      "status": "verified_cached"
+    },
+    {
+      "report_id": "OEI-04-10-00180",
+      "filename": "oig-em-coding-improper-payments-2014.pdf",
+      "title": "Coding Trends of Medicare Evaluation and Management Services",
+      "url": "https://oig.hhs.gov/oei/reports/oei-04-10-00180.pdf",
+      "issued": "May 2012",
+      "pages": 39,
+      "size_bytes": 1131436,
+      "sha256": "626dfe7ec87ad153074db50512022183105fd731df0199e2988e9c17add18b75",
+      "status": "verified_cached"
+    },
+    {
+      "report_id": "OEI-04-10-00181",
+      "filename": "oig-em-coding-trends-2014.pdf",
+      "title": "Improper Payments for Evaluation and Management Services Cost Medicare Billions in 2010",
+      "url": "https://oig.hhs.gov/oei/reports/oei-04-10-00181.pdf",
+      "issued": "May 2014",
+      "pages": 44,
+      "size_bytes": 682725,
+      "sha256": "9ff33d246fad2229b5d42776d814c6d598a65265aeebdb71e830061f343bd88a",
+      "status": "verified_cached"
+    },
+    {
+      "report_id": "A-09-21-03021",
+      "filename": "oig-psychotherapy-telehealth-a092103021.pdf",
+      "title": "Medicare Improperly Paid Providers for Some Psychotherapy Services, Including Those Provided via Telehealth, During the First Year of the COVID-19 Public Health Emergency",
+      "url": "https://oig.hhs.gov/oas/reports/region9/92103021.pdf",
+      "issued": "May 2023",
+      "pages": 57,
+      "size_bytes": 1512490,
+      "sha256": "374a5c718f7dd1e9d6a6be4dae6a4e40ede4692abfbd1655889515d5d0c264a6",
+      "status": "verified_cached"
+    },
+    {
+      "report_id": "A-05-16-00058",
+      "filename": "oig-telehealth-audit-a051600058.pdf",
+      "title": "CMS Paid Practitioners for Telehealth Services That Did Not Meet Medicare Requirements",
+      "url": "https://oig.hhs.gov/oas/reports/region5/51600058.pdf",
+      "issued": "April 2018",
+      "pages": 26,
+      "size_bytes": 593527,
+      "sha256": "cfb0404644a71e1fcf747c0a28dabff25c409347b75cbff7ac47b56e1e9f714c",
+      "status": "verified_cached"
+    },
+    {
+      "report_id": "OEI-02-20-00720",
+      "filename": "oig-telehealth-program-integrity-2022.pdf",
+      "title": "Medicare Telehealth Services During the First Year of the Pandemic: Program Integrity Risks",
+      "url": "https://oig.hhs.gov/oei/reports/OEI-02-20-00720.pdf",
+      "issued": "September 2022",
+      "pages": 34,
+      "size_bytes": 1044461,
+      "sha256": "a69bf6b9420c81d7a062cc55bc23d2b9bc74a5d50ed456770ea9c792385a95cb",
+      "status": "verified_cached"
+    },
+    {
+      "report_id": "OEI-02-20-00520",
+      "filename": "oig-telehealth-utilization-2022.pdf",
+      "title": "Telehealth Was Critical for Providing Services to Medicare Beneficiaries During the First Year of the COVID-19 Pandemic",
+      "url": "https://oig.hhs.gov/oei/reports/OEI-02-20-00520.pdf",
+      "issued": "March 2022",
+      "pages": 19,
+      "size_bytes": 873936,
+      "sha256": "9a1b5cd6ff556becd1871cef0ffd6a24addc488acdc3e3a6f9152d9d5d7591e4",
+      "status": "verified_cached"
+    }
+  ]
+}

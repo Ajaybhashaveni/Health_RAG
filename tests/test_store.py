@@ -27,12 +27,14 @@ def deterministic_embed(texts: list[str]) -> list[list[float]]:
     return vectors
 
 
-def make_test_store() -> PolicyVectorStore:
+def make_test_store(enable_reranker: bool = False, rerank_fn=None) -> PolicyVectorStore:
     """Create an isolated in-memory ChromaDB PolicyVectorStore for unit tests."""
     return PolicyVectorStore(
         collection_name=f"test_{uuid.uuid4().hex[:8]}",
         client=chromadb.EphemeralClient(),
         embed_fn=deterministic_embed,
+        enable_reranker=enable_reranker,
+        rerank_fn=rerank_fn,
     )
 
 
@@ -116,3 +118,35 @@ def test_query_validation_and_empty_store() -> None:
 
     with pytest.raises(ValueError):
         store.query("valid question", top_k=0)
+
+
+def test_hybrid_bm25_rrf_reranker_and_list_documents() -> None:
+    """Hybrid search, reranker fallback, min_score threshold, and list_documents all work."""
+    def failing_reranker(_q: str, _passages: list[str]) -> list[float]:
+        raise RuntimeError("reranker unavailable")
+
+    store = make_test_store(enable_reranker=True, rerank_fn=failing_reranker)
+    store.upsert_chunks(sample_chunks())
+
+    docs = store.list_documents()
+    assert len(docs) == 3
+    assert [d["source"] for d in docs] == ["prior-auth.pdf", "psychotherapy.pdf", "telehealth.pdf"]
+
+    # Should fall back cleanly to RRF ranking when reranker raises
+    results = store.query("telehealth originating sites", top_k=2, mode="hybrid")
+    assert len(results) == 2
+    assert any(r.source == "telehealth.pdf" for r in results)
+
+    # Dense-only mode and min_score filtering
+    dense_results = store.query("prior authorization denial", top_k=2, mode="dense")
+    assert len(dense_results) == 2
+    assert store.query("prior authorization denial", top_k=2, min_score=2.0) == []
+
+    # Working reranker reorders candidates
+    def reverse_reranker(_q: str, passages: list[str]) -> list[float]:
+        return [float(i) for i in range(len(passages))]
+
+    store_rr = make_test_store(enable_reranker=True, rerank_fn=reverse_reranker)
+    store_rr.upsert_chunks(sample_chunks())
+    rr_results = store_rr.query("prior authorization", top_k=3, mode="hybrid")
+    assert len(rr_results) == 3

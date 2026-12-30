@@ -89,3 +89,37 @@ def test_load_and_chunk_directory_missing_dir(tmp_path: Path) -> None:
     """Missing input directory raises FileNotFoundError."""
     with pytest.raises(FileNotFoundError):
         load_and_chunk_directory(tmp_path / "does_not_exist")
+
+
+def test_ensure_store_populated_with_pdf(tmp_path: Path) -> None:
+    """ensure_store_populated ingests PDFs when store is empty and skips when populated."""
+    from io import BytesIO
+    from unittest.mock import MagicMock
+
+    import pypdf
+
+    from ingest import ensure_store_populated, extract_pages
+
+    writer = pypdf.PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    buf = BytesIO()
+    writer.write(buf)
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    for idx in range(7):
+        (raw_dir / f"doc{idx}.pdf").write_bytes(buf.getvalue())
+
+    assert extract_pages(raw_dir / "doc0.pdf") == []
+
+    (raw_dir / "notes.txt").write_text("Medicare Part B telehealth policy.", encoding="utf-8")
+    empty_store = MagicMock()
+    empty_store.count.return_value = 0
+    empty_store.upsert_chunks.return_value = {"added_or_updated": 1, "skipped": 0, "pruned": 0, "total": 1}
+
+    stats = ensure_store_populated(empty_store, raw_dir=raw_dir, manifest_path=tmp_path / "m.json")
+    assert stats is not None
+    assert stats["total"] == 1
+
+    populated_store = MagicMock()
+    populated_store.count.return_value = 5
+    assert ensure_store_populated(populated_store, raw_dir=raw_dir) is None

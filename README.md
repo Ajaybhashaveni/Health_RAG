@@ -1,50 +1,36 @@
-# healthcare-policy-rag
+# HealthRAG AI (`healthcare-policy-rag`)
 
-A grounded retrieval-augmented generation (RAG) assistant for answering questions over public Medicare/CMS/HHS reimbursement, claims-denial, telehealth, and evaluation & management (E/M) policy documents.
+**Evidence-Based Healthcare Policy Intelligence** — A production-ready Retrieval-Augmented Generation (RAG) assistant for researching public Medicare & HHS-OIG reimbursement, prior-authorization denial, telehealth, and evaluation & management (E/M) policy documents.
 
-> **Privacy / PHI Notice:** This repository uses **only public federal policy documents** (HHS-OIG Medicare reports). No real patient data or Protected Health Information (PHI) is stored or processed anywhere.
+> **Educational Research & Zero-PHI Notice:** This application indexes **only public federal HHS-OIG Medicare reports** (7 PDFs, 280 pages, 454 chunks). No patient data or Protected Health Information (PHI) is collected, stored, or processed. It is an educational research tool and not medical, billing, or legal advice.
 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    A["data/raw/<br/>Public Medicare PDFs"] --> B["ingest.py<br/>pypdf + tiktoken<br/>(500 tokens, 50 overlap)"]
-    B --> C["store.py<br/>all-MiniLM-L6-v2 +<br/>ChromaDB (idempotent)"]
-    Q["User Question"] --> D["api.py (FastAPI)<br/>GET /health, POST /ask"]
-    D --> E["rag.py<br/>Top-5 Cosine Retrieval"]
-    C --> E
-    E --> F["Claude API<br/>Grounded Prompt +<br/>[file, page] Citations"]
-    F --> D
-    G["eval/questions.json<br/>(25 questions)"] --> H["eval/run_eval.py"]
-    C --> H
-    E --> H
-    H --> I["eval/results.md"]
+flowchart TB
+    A["download_corpus.py<br/>7 Official HHS-OIG PDFs + SHA-256 Manifest"] --> B["ingest.py<br/>pypdf + tiktoken (500 tokens, 50 overlap)"]
+    B --> C["store.py<br/>ChromaDB (all-MiniLM-L6-v2) + BM25Okapi"]
+    Q["User Question"] --> V["api.py (FastAPI)<br/>Validation, Rate Limit, Injection Guard"]
+    V --> R["Hybrid Retrieval (RRF k=60) + CrossEncoder Reranker"]
+    C --> R
+    R --> L["rag.py<br/>Claude / Gemini / Groq + Retry + Fallback"]
+    L --> CV["Citation Validator ([file, page])"]
+    CV --> V
 ```
 
-## Project Structure
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full design details.
 
-- [`ingest.py`](ingest.py) — Loads `.pdf`, `.txt`, and `.md` files from `data/raw/`, normalizes text, and splits pages into ~500-token chunks with 50-token overlap while preserving `source` filename and 1-indexed `page` metadata.
-- [`store.py`](store.py) — Wraps `sentence-transformers` (`all-MiniLM-L6-v2`) and a local persistent ChromaDB collection (`data/chroma/`) with content-hash-based idempotent upserts and stale-chunk pruning.
-- [`rag.py`](rag.py) — Queries top-5 chunks, builds a strict grounding prompt requiring `[file, page]` citations and `"I don't know based on the provided documents"` when context is insufficient, and calls the Claude Messages API (`ANTHROPIC_API_KEY`).
-- [`api.py`](api.py) — FastAPI service exposing `GET /` (interactive live demo UI), `GET /health`, `POST /retrieve` (top-k local chunk search), and `POST /ask` (`{answer, sources}`) with Pydantic input validation.
-- [`eval/questions.json`](eval/questions.json) & [`eval/run_eval.py`](eval/run_eval.py) — 25-question benchmark (20 answerable with expected `(source, page)`, 5 unanswerable) measuring Retrieval Hit Rate@5, Citation Accuracy, and Unsupported-Answer Rate, saving output to [`eval/results.md`](eval/results.md).
-- [`tests/`](tests/) — `pytest` unit test suite covering chunking, vector store idempotency/retrieval, prompt construction/citation parsing (mocked Claude), and FastAPI endpoints.
+## Core Features
 
-## Corpus (`data/raw/`)
+- **Automated Corpus Restoration:** [`download_corpus.py`](download_corpus.py) fetches all 7 official HHS-OIG PDFs, validates HTTP responses and `%PDF` headers, retries transient failures, and maintains [`data/manifest.json`](data/manifest.json) with SHA-256 checksums.
+- **Hybrid Retrieval + Reranking:** Combines ChromaDB dense cosine search (`all-MiniLM-L6-v2`), `BM25Okapi` lexical search, Reciprocal Rank Fusion (`k=60`), and `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking (configurable via `ENABLE_RERANKER`).
+- **Multi-Provider LLM Layer:** Supports **Anthropic Claude** (`claude-sonnet-4-6`), **Google Gemini** (`gemini-2.5-flash`), and **Groq** (`llama-3.3-70b-versatile`) with timeouts, bounded retries, automatic fallback, and explicit **Retrieval-Only Mode** when no API key is set.
+- **HealthRAG AI Dashboard ([`static/index.html`](static/index.html)):** Responsive chat UI with dark/light themes, clickable `[file, page]` citations, source evidence cards, XSS-safe Markdown rendering, copy/clear controls, and live status/document panels.
+- **Production Security & Ops:** Prompt-injection filtering, `16 KB` payload cap (`413`), per-IP rate limiting (`429`), restricted CORS, `X-Process-Time-Ms` latency header, `/health` vs. `/ready` probes, and GitHub Actions CI/CD.
 
-7 public HHS-OIG Medicare reimbursement & claims-denial PDFs (280 non-empty pages, 454 indexed chunks):
+## Setup & Usage
 
-1. `oig-ma-prior-auth-denials-2022.pdf` (OEI-09-18-00260 — Medicare Advantage prior authorization & payment denials)
-2. `oig-em-coding-improper-payments-2014.pdf` (OEI-04-10-00180 — E/M coding trends)
-3. `oig-em-coding-trends-2014.pdf` (OEI-04-10-00181 — E/M improper payments)
-4. `oig-psychotherapy-telehealth-a092103021.pdf` (A-09-21-03021 — Psychotherapy & telehealth payments)
-5. `oig-telehealth-audit-a051600058.pdf` (A-05-16-00058 — Distant-site telehealth compliance audit)
-6. `oig-telehealth-program-integrity-2022.pdf` (OEI-02-20-00720 — Telehealth program integrity risks)
-7. `oig-telehealth-utilization-2022.pdf` (OEI-02-20-00520 — Telehealth utilization & preventive services)
-
-*(Note: `data/raw/*.pdf` and `data/chroma/` are gitignored; add your own public PDFs into `data/raw/` or re-download public CMS/HHS-OIG guidance before running `ingest.py`.)*
-
-## Setup
+### 1. Local Installation
 
 ```bash
 python -m venv .venv
@@ -55,68 +41,76 @@ python -m venv .venv
 
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env and set ANTHROPIC_API_KEY=...
+# Optional: set ANTHROPIC_API_KEY, GEMINI_API_KEY, or GROQ_API_KEY in .env
 ```
 
-## Usage
-
-### 1. Ingest documents (idempotent)
+### 2. Restore Corpus & Build Index (Idempotent)
 
 ```bash
+python download_corpus.py
 python ingest.py
 ```
 
-### 2. Run the FastAPI server
+### 3. Run the Application
 
 ```bash
 uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
-Health check:
-```bash
-curl http://127.0.0.1:8000/health
-```
+- Web UI: `http://127.0.0.1:8000/`
+- Swagger Docs: `http://127.0.0.1:8000/docs`
+- OpenAPI JSON: `http://127.0.0.1:8000/openapi.json`
+- Liveness: `GET /health` · Readiness: `GET /ready` · Status: `GET /api/status` · Corpus: `GET /api/documents`
 
-Ask a question:
-```bash
-curl -X POST http://127.0.0.1:8000/ask \
-  -H "Content-Type: application/json" \
-  -d "{\"question\": \"What percentage of denied Medicare Advantage payment requests met Medicare coverage rules?\", \"top_k\": 5}"
-```
-
-### 3. Run unit tests
+### 4. Docker
 
 ```bash
-pytest -v
+docker build -t healthrag-ai .
+docker run -p 8000:8000 -e ANTHROPIC_API_KEY=your_key healthrag-ai
 ```
 
-### 4. Run evaluation
+### 5. Deploy on Render
 
-With `ANTHROPIC_API_KEY` set in `.env` (runs all 3 metrics):
+[`render.yaml`](render.yaml) is pre-configured for Render Blueprint deployment (`buildCommand` runs `download_corpus.py` and `ingest.py` automatically). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Testing & Evaluation Results
+
+### Automated Tests & Code Coverage
+
 ```bash
-python eval/run_eval.py
+ruff check api.py rag.py store.py ingest.py download_corpus.py eval/run_eval.py tests/
+pytest -v --cov --cov-report=term-missing
 ```
 
-Retrieval-only mode (no API key required):
-```bash
-python eval/run_eval.py --retrieval-only
-```
+- **Lint (`ruff check`):** `0` errors
+- **Unit & Integration Tests (`pytest`):** **`37 passed, 0 failed`**
+- **Backend Code Coverage:** **`87%`** (`api.py`: 91%, `store.py`: 87%, `rag.py`: 85%, `download_corpus.py`: 85%, `ingest.py`: 84%)
 
-## Results
+### RAG Benchmark ([`eval/results.md`](eval/results.md))
 
-Measured on the 454-chunk index (`all-MiniLM-L6-v2`, top-5 cosine retrieval) and 25-question benchmark ([`eval/results.md`](eval/results.md)):
+Measured on the 25-question benchmark (20 answerable + 5 unanswerable) over 454 indexed chunks:
 
-| Check / Metric | Observed Result | Notes |
-| --- | --- | --- |
-| **Unit Tests (`pytest -v`)** | **25 passed** | Covers chunking, store idempotency/query, prompt/citations, and FastAPI (Claude mocked) |
-| **Retrieval Hit Rate@5 (exact file + page)** | **15/20 (75.0%)** | Document-level file hit rate@5 is 19/20 (95.0%) |
-| **Citation Accuracy** | Pending `ANTHROPIC_API_KEY` | Run `python eval/run_eval.py` with key configured to populate |
-| **Unsupported-Answer Rate** | Pending `ANTHROPIC_API_KEY` | Run `python eval/run_eval.py` with key configured to populate |
+| Metric | Baseline (Dense-Only) | Upgraded (`hybrid_bm25_rrf_rerank`) |
+| --- | :---: | :---: |
+| **Document-Level Hit Rate@5** | 19/20 (95.0%) | **20/20 (100.0%)** |
+| **Exact Page-Level Hit Rate@5** | 15/20 (75.0%) | **19/20 (95.0%)** |
+| **Mean Reciprocal Rank (MRR@5)** | — | **0.8333** |
+| **Avg Retrieval Latency** | — | **2722.24 ms** *(CPU reranker)* |
+| **Citation Accuracy** | Pending API key | Pending API key (`eval/run_eval.py`) |
+| **Unsupported-Answer Rate** | Pending API key | Pending API key (`eval/run_eval.py`) |
 
-## Limitations
+## Documentation
 
-- **Dense-only retrieval:** Uses `all-MiniLM-L6-v2` embeddings without BM25 hybrid search or cross-encoder reranking; exact regulatory codes (e.g., statutory section numbers) can rank below top-5 when multiple documents discuss the same guideline.
-- **Page-level vs. section-level matching:** OIG reports repeat headline findings in executive summaries, tables of contents, and body sections, so relevant context is sometimes retrieved from a different page of the same PDF than the single expected page (`FILE_ONLY` vs. exact `(file, page)` match).
-- **PDF text extraction:** Relies on `pypdf` text extraction; scanned PDFs without embedded OCR text or complex multi-column tables may lose structure.
-- **Single-turn stateless QA:** `POST /ask` answers each question independently without multi-turn conversation history.
-- **Live LLM evaluation pending key:** Citation Accuracy and Unsupported-Answer Rate in [`eval/results.md`](eval/results.md) remain unpopulated until `ANTHROPIC_API_KEY` is provided.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- [docs/SECURITY.md](docs/SECURITY.md)
+- [docs/TEST_PLAN.md](docs/TEST_PLAN.md)
+- [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
+- [docs/DEFECT_REPORT.md](docs/DEFECT_REPORT.md)
+- [docs/healthcare-policy-rag-overview.pdf](docs/healthcare-policy-rag-overview.pdf)
+
+## Limitations & Next Steps
+
+- Live LLM metrics (`Citation Accuracy` and `Unsupported-Answer Rate`) remain pending until `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `GROQ_API_KEY` is configured and `python eval/run_eval.py` is run.
+- CPU Cross-Encoder reranking adds ~2.7s per query; set `ENABLE_RERANKER=false` on constrained 512 MB free-tier hosts.
+- Single-turn stateless QA API (`/ask`); client UI maintains session chat history locally.

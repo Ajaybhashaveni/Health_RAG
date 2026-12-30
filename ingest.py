@@ -6,9 +6,10 @@ import hashlib
 import logging
 import os
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import Any
 
 import pypdf
 import tiktoken
@@ -168,6 +169,31 @@ def summarize_chunks(chunks: Sequence[DocumentChunk]) -> dict[str, int]:
         "pages": len(pages),
         "chunks": len(chunks),
     }
+
+
+def ensure_store_populated(
+    store: Any,
+    raw_dir: Path | str | None = None,
+    manifest_path: Path | str | None = None,
+) -> dict[str, int] | None:
+    """Populate the vector store automatically if it is currently empty."""
+    if store.count() > 0:
+        return None
+
+    from download_corpus import DEFAULT_MANIFEST_PATH, ensure_corpus
+
+    target_raw = Path(raw_dir or os.getenv("RAW_DATA_DIR", "data/raw"))
+    target_manifest = Path(manifest_path or os.getenv("MANIFEST_PATH", str(DEFAULT_MANIFEST_PATH)))
+
+    existing_pdfs = list(target_raw.glob("*.pdf")) if target_raw.exists() else []
+    if len(existing_pdfs) < 7:
+        logger.info("Corpus incomplete (%d PDFs found); downloading official HHS-OIG PDFs...", len(existing_pdfs))
+        ensure_corpus(raw_dir=target_raw, manifest_path=target_manifest)
+
+    chunks = load_and_chunk_directory(target_raw)
+    stats = store.upsert_chunks(chunks)
+    logger.info("Auto-populated store with %d chunks", stats["total"])
+    return stats
 
 
 def main() -> None:

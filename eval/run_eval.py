@@ -1,22 +1,19 @@
-"""Evaluation runner for healthcare-policy-rag.
+"""Evaluation runner for HealthRAG AI.
 
 Computes:
-1. Retrieval Hit Rate@5 (exact source file + page match in top-5 retrieved chunks)
-2. Citation Accuracy (cited [file, page] matches expected source/page on answerable questions)
-3. Unsupported-Answer Rate (fraction of unanswerable questions where the LLM answered instead of refusing)
-
-Supports --retrieval-only (or automatic retrieval-only fallback when ANTHROPIC_API_KEY is unset)
-without ever inventing LLM metrics. Writes detailed results to eval/results.md.
+1. Retrieval Hit Rate@5 (exact source file + page) & Document-level Hit Rate@5
+2. Mean Reciprocal Rank (MRR@5) & average retrieval latency (ms)
+3. Citation Accuracy, Unsupported-Answer Rate, and end-to-end latency (when an LLM API key is configured)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
+import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,10 +24,9 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from rag import (  # noqa: E402
-    DEFAULT_CLAUDE_MODEL,
     MissingApiKeyError,
     answer_question,
-    create_anthropic_client,
+    build_llm_backends,
     extract_citations,
     is_refusal,
 )
@@ -52,7 +48,10 @@ class QuestionOutcome:
     retrieved: list[RetrievedChunk]
     retrieval_hit_exact: bool | None
     retrieval_hit_file: bool | None
+    reciprocal_rank: float | None
+    retrieval_latency_ms: float
     llm_ran: bool
+    e2e_latency_ms: float | None
     answer: str | None
     cited_pairs: list[tuple[str, int]]
     citation_match: bool | None
@@ -73,15 +72,16 @@ def evaluate(
     top_k: int = 5,
     retrieval_only: bool = False,
 ) -> tuple[list[QuestionOutcome], dict[str, Any]]:
-    """Run retrieval (and Claude answering when configured) over all questions."""
-    client = None
+    """Run retrieval (and LLM answering when configured) over all questions."""
+    backends = None
     llm_enabled = False
-    model_name = os.getenv("ANTHROPIC_MODEL", DEFAULT_CLAUDE_MODEL)
+    provider_label = None
 
     if not retrieval_only:
         try:
-            client = create_anthropic_client()
+            backends = build_llm_backends()
             llm_enabled = True
+            provider_label = f"{backends[0].provider_name}:{backends[0].model_name}"
         except MissingApiKeyError:
             llm_enabled = False
 
@@ -94,30 +94,40 @@ def evaluate(
         expected_source = item.get("expected_source")
         expected_page = item.get("expected_page")
 
+        t0 = time.perf_counter()
         retrieved = store.query(question, top_k=top_k)
+        ret_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
         retrieved_pairs = [(c.source, c.page) for c in retrieved]
         retrieved_files = {c.source for c in retrieved}
 
         if answerable and expected_source is not None and expected_page is not None:
-            hit_exact: bool | None = (expected_source, int(expected_page)) in retrieved_pairs
+            target = (expected_source, int(expected_page))
+            hit_exact: bool | None = target in retrieved_pairs
             hit_file: bool | None = expected_source in retrieved_files
+            rr: float | None = (
+                1.0 / (retrieved_pairs.index(target) + 1) if target in retrieved_pairs else 0.0
+            )
         else:
             hit_exact = None
             hit_file = None
+            rr = None
 
         answer_text: str | None = None
         cited_pairs: list[tuple[str, int]] = []
         citation_match: bool | None = None
         unsupported_answer: bool | None = None
+        e2e_ms: float | None = None
 
-        if llm_enabled and client is not None:
+        if llm_enabled and backends is not None:
+            t_llm = time.perf_counter()
             rag_res = answer_question(
                 question=question,
                 store=store,
                 top_k=top_k,
-                client=client,
-                model=model_name,
+                backends=backends,
             )
+            e2e_ms = round((time.perf_counter() - t_llm) * 1000.0, 2)
             answer_text = rag_res.answer
             cited_pairs = extract_citations(answer_text)
             if not cited_pairs and rag_res.sources:
@@ -144,7 +154,10 @@ def evaluate(
                 retrieved=retrieved,
                 retrieval_hit_exact=hit_exact,
                 retrieval_hit_file=hit_file,
+                reciprocal_rank=rr,
+                retrieval_latency_ms=ret_ms,
                 llm_ran=llm_enabled,
+                e2e_latency_ms=e2e_ms,
                 answer=answer_text,
                 cited_pairs=cited_pairs,
                 citation_match=citation_match,
@@ -159,13 +172,25 @@ def evaluate(
     file_hits = sum(1 for o in answerable_outcomes if o.retrieval_hit_file)
     total_answerable = len(answerable_outcomes)
     total_unanswerable = len(unanswerable_outcomes)
+    mrr = (
+        sum(o.reciprocal_rank or 0.0 for o in answerable_outcomes) / total_answerable
+        if total_answerable
+        else 0.0
+    )
+    avg_ret_ms = round(
+        sum(o.retrieval_latency_ms for o in outcomes) / len(outcomes),
+        2,
+    )
+    e2e_values = [o.e2e_latency_ms for o in outcomes if o.e2e_latency_ms is not None]
+    avg_e2e_ms = round(sum(e2e_values) / len(e2e_values), 2) if e2e_values else None
 
     metrics: dict[str, Any] = {
-        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "timestamp_utc": datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC"),
         "store_chunks": store.count(),
         "top_k": top_k,
+        "retrieval_mode": "hybrid_bm25_rrf_rerank" if store._rerank_fn is not None else "hybrid_bm25_rrf",
         "llm_enabled": llm_enabled,
-        "model": model_name if llm_enabled else None,
+        "model": provider_label,
         "total_questions": len(outcomes),
         "answerable_count": total_answerable,
         "unanswerable_count": total_unanswerable,
@@ -173,6 +198,9 @@ def evaluate(
         "retrieval_file_hits": file_hits,
         "retrieval_hit_rate_at_5": exact_hits / total_answerable if total_answerable else 0.0,
         "retrieval_file_hit_rate_at_5": file_hits / total_answerable if total_answerable else 0.0,
+        "mrr_at_5": round(mrr, 4),
+        "avg_retrieval_latency_ms": avg_ret_ms,
+        "avg_e2e_latency_ms": avg_e2e_ms,
         "citation_matches": (
             sum(1 for o in answerable_outcomes if o.citation_match) if llm_enabled else None
         ),
@@ -204,17 +232,20 @@ def format_markdown_report(
     if metrics["llm_enabled"]:
         cit_str = f"{metrics['citation_matches']}/{metrics['answerable_count']} ({metrics['citation_accuracy'] * 100:.1f}%)"
         unsup_str = f"{metrics['unsupported_answers']}/{metrics['unanswerable_count']} ({metrics['unsupported_answer_rate'] * 100:.1f}%)"
+        e2e_str = f"{metrics['avg_e2e_latency_ms']} ms"
         mode_str = f"Full RAG (`{metrics['model']}`)"
     else:
-        cit_str = "Pending (`ANTHROPIC_API_KEY` not set)"
-        unsup_str = "Pending (`ANTHROPIC_API_KEY` not set)"
-        mode_str = "Retrieval-only (`ANTHROPIC_API_KEY` not set)"
+        cit_str = "Pending (no LLM API key configured)"
+        unsup_str = "Pending (no LLM API key configured)"
+        e2e_str = "Pending (no LLM API key configured)"
+        mode_str = "Retrieval-only (no LLM API key configured)"
 
     lines = [
-        "# Evaluation Results — `healthcare-policy-rag`",
+        "# Evaluation Results — `HealthRAG AI` (`healthcare-policy-rag`)",
         "",
         f"- **Run timestamp:** {metrics['timestamp_utc']}",
         f"- **Mode:** {mode_str}",
+        f"- **Retrieval pipeline:** `{metrics['retrieval_mode']}`",
         f"- **Indexed chunks:** {metrics['store_chunks']}",
         f"- **Top-K:** {metrics['top_k']}",
         f"- **Dataset:** {metrics['total_questions']} questions ({metrics['answerable_count']} answerable, {metrics['unanswerable_count']} unanswerable)",
@@ -224,30 +255,35 @@ def format_markdown_report(
         "| Metric | Value |",
         "| --- | --- |",
         f"| **Retrieval Hit Rate@5 (exact file + page)** | {metrics['retrieval_exact_hits']}/{metrics['answerable_count']} ({hit_pct}) |",
-        f"| Retrieval Hit Rate@5 (document file only) | {metrics['retrieval_file_hits']}/{metrics['answerable_count']} ({file_hit_pct}) |",
+        f"| **Retrieval Hit Rate@5 (document file only)** | {metrics['retrieval_file_hits']}/{metrics['answerable_count']} ({file_hit_pct}) |",
+        f"| **Mean Reciprocal Rank (MRR@5)** | {metrics['mrr_at_5']:.4f} |",
+        f"| **Avg Retrieval Latency** | {metrics['avg_retrieval_latency_ms']} ms |",
         f"| **Citation Accuracy** | {cit_str} |",
         f"| **Unsupported-Answer Rate** | {unsup_str} |",
+        f"| **Avg End-to-End Latency** | {e2e_str} |",
         "",
         "## Per-Question Breakdown",
         "",
-        "| ID | Answerable | Expected Source & Page | Top-5 Retrieved (Source, Page) | Hit@5 (Exact) | Citation / Refusal |",
-        "| --- | :---: | --- | --- | :---: | --- |",
+        "| ID | Answerable | Expected Source & Page | Top-3 Retrieved | Hit@5 (Exact) | RR | Latency (ms) | Citation / Refusal |",
+        "| --- | :---: | --- | --- | :---: | :---: | :---: | --- |",
     ]
 
     for o in outcomes:
         expected = f"`{o.expected_source}`, p.{o.expected_page}" if o.expected_source else "— (unanswerable)"
         top_refs = ", ".join(f"`{c.source}` p.{c.page}" for c in o.retrieved[:3])
-        if len(o.retrieved) > 3:
-            top_refs += ", ..."
 
         if o.retrieval_hit_exact is None:
             hit_cell = "—"
+            rr_cell = "—"
         elif o.retrieval_hit_exact:
             hit_cell = "PASS"
+            rr_cell = f"{o.reciprocal_rank:.2f}" if o.reciprocal_rank is not None else "—"
         elif o.retrieval_hit_file:
             hit_cell = "FILE_ONLY"
+            rr_cell = "0.00"
         else:
             hit_cell = "MISS"
+            rr_cell = "0.00"
 
         if not o.llm_ran:
             llm_cell = "Pending API key"
@@ -258,7 +294,7 @@ def format_markdown_report(
             llm_cell = "UNSUPPORTED" if o.unsupported_answer else "REFUSED (OK)"
 
         lines.append(
-            f"| {o.qid} | {'Yes' if o.answerable else 'No'} | {expected} | {top_refs} | {hit_cell} | {llm_cell} |"
+            f"| {o.qid} | {'Yes' if o.answerable else 'No'} | {expected} | {top_refs} | {hit_cell} | {rr_cell} | {o.retrieval_latency_ms:.1f} | {llm_cell} |"
         )
 
     lines.append("")
@@ -269,14 +305,14 @@ def main() -> None:
     """CLI entrypoint for running the evaluation suite."""
     load_dotenv()
 
-    parser = argparse.ArgumentParser(description="Evaluate healthcare-policy-rag.")
+    parser = argparse.ArgumentParser(description="Evaluate HealthRAG AI.")
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS_PATH)
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS_PATH)
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument(
         "--retrieval-only",
         action="store_true",
-        help="Evaluate retrieval hit rate@5 only without calling the Claude API.",
+        help="Evaluate retrieval metrics only without calling an LLM API.",
     )
     args = parser.parse_args()
 
@@ -296,8 +332,9 @@ def main() -> None:
     args.results.parent.mkdir(parents=True, exist_ok=True)
     args.results.write_text(report, encoding="utf-8")
 
-    print("=== healthcare-policy-rag Evaluation ===")
+    print("=== HealthRAG AI Evaluation ===")
     print(f"Indexed chunks           : {metrics['store_chunks']}")
+    print(f"Retrieval mode           : {metrics['retrieval_mode']}")
     print(
         f"Retrieval Hit Rate@5     : {metrics['retrieval_exact_hits']}/{metrics['answerable_count']} "
         f"({metrics['retrieval_hit_rate_at_5'] * 100:.1f}%) [exact file+page]"
@@ -306,6 +343,8 @@ def main() -> None:
         f"Retrieval File Hit@5     : {metrics['retrieval_file_hits']}/{metrics['answerable_count']} "
         f"({metrics['retrieval_file_hit_rate_at_5'] * 100:.1f}%) [file match]"
     )
+    print(f"Mean Reciprocal Rank@5   : {metrics['mrr_at_5']:.4f}")
+    print(f"Avg Retrieval Latency    : {metrics['avg_retrieval_latency_ms']} ms")
     if metrics["llm_enabled"]:
         print(
             f"Citation Accuracy        : {metrics['citation_matches']}/{metrics['answerable_count']} "
@@ -315,9 +354,10 @@ def main() -> None:
             f"Unsupported-Answer Rate  : {metrics['unsupported_answers']}/{metrics['unanswerable_count']} "
             f"({metrics['unsupported_answer_rate'] * 100:.1f}%)"
         )
+        print(f"Avg E2E Latency          : {metrics['avg_e2e_latency_ms']} ms")
     else:
-        print("Citation Accuracy        : N/A (ANTHROPIC_API_KEY not set)")
-        print("Unsupported-Answer Rate  : N/A (ANTHROPIC_API_KEY not set)")
+        print("Citation Accuracy        : N/A (no LLM API key configured)")
+        print("Unsupported-Answer Rate  : N/A (no LLM API key configured)")
     print(f"Saved report to          : {args.results}")
 
 

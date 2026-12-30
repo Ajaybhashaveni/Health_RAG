@@ -1,0 +1,12 @@
+[run]
+source =
+    api
+    rag
+    store
+    ingest
+    download_corpus
+omit =
+    tests/*
+    eval/*
+    life_saver_ai/*
+    .venv/*
