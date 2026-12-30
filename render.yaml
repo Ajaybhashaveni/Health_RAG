@@ -7,6 +7,8 @@ services:
     startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
       - key: LLM_PROVIDER
         value: auto
       - key: ANTHROPIC_API_KEY
